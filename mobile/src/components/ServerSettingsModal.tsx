@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   StyleSheet,
@@ -9,6 +10,14 @@ import {
   View,
 } from 'react-native';
 
+import {
+  canScheduleExactAlarms,
+  canUseFullScreenIntent,
+  isNativeAlarmAvailable,
+  openExactAlarmSettings,
+  openFullScreenIntentSettings,
+  triggerTestNativeAlarm,
+} from '../../modules/task-alarm';
 import { DEFAULT_SERVER_URL, getServerUrl, normalizeServerUrl, setServerUrl } from '@/config';
 import { Colors } from '@/constants/colors';
 import { checkServerHealth } from '@/services/api';
@@ -24,11 +33,15 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
   const [testing, setTesting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusOk, setStatusOk] = useState<boolean | null>(null);
+  const [exactAlarmOk, setExactAlarmOk] = useState(true);
+  const [fullScreenOk, setFullScreenOk] = useState(true);
 
   useEffect(() => {
     if (!visible) return;
     setStatusMessage(null);
     setStatusOk(null);
+    setExactAlarmOk(canScheduleExactAlarms());
+    setFullScreenOk(canUseFullScreenIntent());
     getServerUrl().then(setUrlInput);
   }, [visible]);
 
@@ -56,6 +69,18 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
     onClose();
   }
 
+  async function handleTestAlarm() {
+    try {
+      await triggerTestNativeAlarm('Test Task Alarm', 5);
+      Alert.alert(
+        'Test Alarm Scheduled',
+        'Lock your screen or leave the app — the loud alarm will ring in 5 seconds.'
+      );
+    } catch (err) {
+      Alert.alert('Alarm Unavailable', err instanceof Error ? err.message : 'Test failed.');
+    }
+  }
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -80,6 +105,38 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
             <Text style={[styles.statusText, { color: statusOk ? Colors.success : Colors.error }]}>
               {statusMessage}
             </Text>
+          ) : null}
+
+          {isNativeAlarmAvailable() ? (
+            <View style={styles.alarmBox}>
+              <Text style={styles.alarmHeading}>Alarm Diagnostics</Text>
+              <View style={styles.permRow}>
+                <Text style={styles.permLabel}>
+                  Exact Alarms: {exactAlarmOk ? 'Allowed' : 'Blocked'}
+                </Text>
+                {!exactAlarmOk ? (
+                  <Pressable onPress={openExactAlarmSettings}>
+                    <Text style={styles.permLink}>Allow</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <View style={styles.permRow}>
+                <Text style={styles.permLabel}>
+                  Full-Screen Alarm: {fullScreenOk ? 'Allowed' : 'Restricted'}
+                </Text>
+                {!fullScreenOk ? (
+                  <Pressable onPress={openFullScreenIntentSettings}>
+                    <Text style={styles.permLink}>Allow</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={handleTestAlarm}
+                style={({ pressed }) => [styles.testAlarmBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.testAlarmText}>Test Ringing Alarm (5s)</Text>
+              </Pressable>
+            </View>
           ) : null}
 
           <View style={styles.buttonRow}>
@@ -156,6 +213,48 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginTop: 8,
+  },
+  alarmBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    gap: 6,
+  },
+  alarmHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  permRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  permLabel: {
+    fontSize: 12,
+    color: Colors.muted,
+  },
+  permLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  testAlarmBtn: {
+    marginTop: 4,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    alignItems: 'center',
+    backgroundColor: Colors.card,
+  },
+  testAlarmText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   buttonRow: {
     flexDirection: 'row',

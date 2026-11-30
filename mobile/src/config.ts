@@ -3,12 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const SERVER_URL_STORAGE_KEY = 'task_manager_server_url';
 
 /**
- * Default backend URL on your local Wi-Fi.
- * - During Mac testing: http://192.168.29.192:3000 (your Mac's current Wi-Fi IP)
- * - After deploying to Dell OptiPlex: change this to your OptiPlex IP (e.g. http://192.168.1.50:3000)
+ * Default backend URL on your local Wi-Fi (Dell OptiPlex 7070).
  * You can also change and save this anytime inside the app via the gear icon.
  */
-export const DEFAULT_SERVER_URL = 'http://192.168.29.192:3000';
+export const DEFAULT_SERVER_URL = 'http://192.168.29.53:3000';
 
 export function normalizeServerUrl(url: string): string {
   const trimmed = url.trim().replace(/\/+$/, '');
