@@ -1,0 +1,21 @@
+# Node / Backend
+backend/node_modules/
+backend/data/
+backend/.env
+
+# Mobile / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/*.apk
+mobile/*.aab
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+
+# macOS / IDE
+.DS_Store
+*.log

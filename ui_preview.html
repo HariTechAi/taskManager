@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .phone-frame {
+      width: 320px;
+      border-radius: 28px;
+      border: 3px solid var(--border);
+      overflow: hidden;
+      background: var(--background);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    }
+    .tab-active {
+      border-bottom: 3px solid var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .tab-inactive {
+      border-bottom: 2px solid transparent;
+      color: var(--muted-foreground);
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .task-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      background: var(--content);
+      font-size: 14px;
+    }
+    .btn-icon:hover { background: var(--accent); }
+    .fab {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .status-bar {
+      height: 28px;
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--muted-foreground);
+    }
+    .toggle-track {
+      width: 36px;
+      height: 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .toggle-track.on { background: var(--success); }
+    .toggle-track.off { background: var(--border); }
+    .toggle-knob {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      position: absolute;
+      top: 2px;
+      transition: left 0.2s;
+    }
+    .toggle-track.on .toggle-knob { left: 18px; }
+    .toggle-track.off .toggle-knob { left: 2px; }
+    .paused-card { opacity: 0.55; }
+    .pause-badge {
+      font-size: 10px;
+      background: var(--warning);
+      color: #000;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .nav-btn {
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav-btn:hover { background: var(--primary); color: var(--primary-foreground); }
+    .nav-btn.filled { background: var(--primary); color: var(--primary-foreground); }
+  </style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-3">
+    <!-- Screen Navigation -->
+    <div class="flex items-center gap-2 mb-4 text-xs">
+      <span class="text-[var(--muted-foreground)]">👆 Click to preview each screen:</span>
+      <button class="nav-btn filled" onclick="showScreen('home')">Home</button>
+      <button class="nav-btn" onclick="showScreen('add')">Add Task</button>
+      <button class="nav-btn" onclick="showScreen('edit')">Edit Task</button>
+    </div>
+
+    <div class="flex gap-6 flex-wrap justify-center">
+
+      <!-- ===== SCREEN 1: HOME (Daily Tab Active) ===== -->
+      <div id="screen-home" class="screen active">
+        <div class="text-xs text-[var(--muted-foreground)] text-center mb-2 font-semibold">HOME — Daily Tab</div>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>9:41 AM</span>
+            <span>📶 🔋</span>
+          </div>
+          <!-- App Header -->
+          <div class="px-4 pt-3 pb-2">
+            <div class="text-lg font-bold">📋 Task Manager</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Your recurring tasks & reminders</div>
+          </div>
+          <!-- Tabs -->
+          <div class="flex border-b border-[var(--card-border)]">
+            <div class="flex-1 text-center py-2 text-sm tab-active cursor-pointer" onclick="switchTab('daily')">Daily</div>
+            <div class="flex-1 text-center py-2 text-sm tab-inactive cursor-pointer" onclick="switchTab('weekly')">Weekly</div>
+            <div class="flex-1 text-center py-2 text-sm tab-inactive cursor-pointer" onclick="switchTab('monthly')">Monthly</div>
+          </div>
+          <!-- Task List -->
+          <div class="px-3 pt-3 pb-4" style="min-height: 320px;">
+            <!-- Task 1: Active -->
+            <div class="task-card">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">🧘 Meditation</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-1">⏰ 6:00 AM · Every day</div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="text-xs" style="color: var(--success);">🔔 Reminder ON</span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 items-end">
+                  <div class="flex gap-1">
+                    <div class="btn-icon" title="Edit">✏️</div>
+                    <div class="btn-icon" title="Delete">🗑️</div>
+                  </div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="text-xs text-[var(--muted-foreground)]">Active</span>
+                    <div class="toggle-track on"><div class="toggle-knob"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Task 2: Paused -->
+            <div class="task-card paused-card">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">📖 Read 30 mins</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-1">⏰ 9:00 PM · Every day</div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="pause-badge">⏸ PAUSED</span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 items-end">
+                  <div class="flex gap-1">
+                    <div class="btn-icon" title="Edit">✏️</div>
+                    <div class="btn-icon" title="Delete">🗑️</div>
+                  </div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="text-xs text-[var(--muted-foreground)]">Paused</span>
+                    <div class="toggle-track off"><div class="toggle-knob"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Task 3: No reminder -->
+            <div class="task-card">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">💊 Take Vitamins</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-1">Every day · No specific time</div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="text-xs text-[var(--muted-foreground)]">🔕 No reminder</span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 items-end">
+                  <div class="flex gap-1">
+                    <div class="btn-icon" title="Edit">✏️</div>
+                    <div class="btn-icon" title="Delete">🗑️</div>
+                  </div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <span class="text-xs text-[var(--muted-foreground)]">Active</span>
+                    <div class="toggle-track on"><div class="toggle-knob"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- FAB Button -->
+            <div class="flex justify-end mt-3">
+              <button class="fab" title="Add new task" onclick="showScreen('add')">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SCREEN 2: ADD TASK ===== -->
+      <div id="screen-add" class="screen">
+        <div class="text-xs text-[var(--muted-foreground)] text-center mb-2 font-semibold">ADD TASK</div>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>9:41 AM</span>
+            <span>📶 🔋</span>
+          </div>
+          <!-- Header -->
+          <div class="px-4 pt-3 pb-2 flex items-center gap-2 border-b border-[var(--card-border)]">
+            <span class="cursor-pointer text-lg" onclick="showScreen('home')">←</span>
+            <div class="text-lg font-bold">Add New Task</div>
+          </div>
+          <!-- Form -->
+          <div class="px-4 pt-4 space-y-4" style="min-height: 360px;">
+            <!-- Task Name -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">TASK NAME</label>
+              <div class="border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm bg-[var(--card)]">
+                <span class="text-[var(--placeholder)]">e.g. Morning Meditation</span>
+              </div>
+            </div>
+            <!-- Category -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">CATEGORY</label>
+              <div class="flex gap-2">
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border-2 cursor-pointer font-semibold" style="border-color: var(--primary); background: var(--primary); color: var(--primary-foreground);">Daily</div>
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border border-[var(--card-border)] cursor-pointer bg-[var(--card)]">Weekly</div>
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border border-[var(--card-border)] cursor-pointer bg-[var(--card)]">Monthly</div>
+              </div>
+            </div>
+            <!-- Time Picker -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">TIME (optional)</label>
+              <div class="border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm bg-[var(--card)] flex items-center justify-between">
+                <span>06:00 AM</span>
+                <span>🕐</span>
+              </div>
+            </div>
+            <!-- Day Selector (shown for Weekly) -->
+            <div style="opacity: 0.4;">
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">DAY OF WEEK <span class="font-normal">(weekly only)</span></label>
+              <div class="border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm bg-[var(--card)] text-[var(--placeholder)]">
+                Select day...
+              </div>
+            </div>
+            <!-- Reminder Toggle -->
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">🔔 Enable Reminder</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Alarm notification at task time</div>
+              </div>
+              <div class="toggle-track on"><div class="toggle-knob"></div></div>
+            </div>
+            <!-- Save Button -->
+            <button class="w-full py-3 rounded-xl text-sm font-bold mt-2" style="background: var(--primary); color: var(--primary-foreground);">
+              ✅ Save Task
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SCREEN 3: EDIT TASK ===== -->
+      <div id="screen-edit" class="screen">
+        <div class="text-xs text-[var(--muted-foreground)] text-center mb-2 font-semibold">EDIT TASK</div>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>9:41 AM</span>
+            <span>📶 🔋</span>
+          </div>
+          <!-- Header -->
+          <div class="px-4 pt-3 pb-2 flex items-center gap-2 border-b border-[var(--card-border)]">
+            <span class="cursor-pointer text-lg" onclick="showScreen('home')">←</span>
+            <div class="text-lg font-bold">Edit Task</div>
+            <div class="ml-auto">
+              <button class="text-xs px-2 py-1 rounded" style="background: var(--error); color: white;">🗑️ Delete</button>
+            </div>
+          </div>
+          <!-- Form (pre-filled) -->
+          <div class="px-4 pt-4 space-y-4" style="min-height: 360px;">
+            <!-- Task Name -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">TASK NAME</label>
+              <div class="border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm bg-[var(--card)]">
+                🧘 Meditation
+              </div>
+            </div>
+            <!-- Category -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">CATEGORY</label>
+              <div class="flex gap-2">
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border-2 cursor-pointer font-semibold" style="border-color: var(--primary); background: var(--primary); color: var(--primary-foreground);">Daily</div>
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border border-[var(--card-border)] cursor-pointer bg-[var(--card)]">Weekly</div>
+                <div class="flex-1 text-center py-2 text-xs rounded-lg border border-[var(--card-border)] cursor-pointer bg-[var(--card)]">Monthly</div>
+              </div>
+            </div>
+            <!-- Time -->
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)] block mb-1">TIME</label>
+              <div class="border border-[var(--card-border)] rounded-lg px-3 py-2 text-sm bg-[var(--card)] flex items-center justify-between">
+                <span>06:00 AM</span>
+                <span>🕐</span>
+              </div>
+            </div>
+            <!-- Reminder Toggle -->
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">🔔 Enable Reminder</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Alarm notification at task time</div>
+              </div>
+              <div class="toggle-track on"><div class="toggle-knob"></div></div>
+            </div>
+            <!-- Pause Toggle -->
+            <div class="flex items-center justify-between p-3 rounded-xl" style="background: var(--card); border: 1px solid var(--warning);">
+              <div>
+                <div class="text-sm font-semibold">⏸ Pause This Task</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Temporarily stop reminders</div>
+              </div>
+              <div class="toggle-track off"><div class="toggle-knob"></div></div>
+            </div>
+            <!-- Save Button -->
+            <button class="w-full py-3 rounded-xl text-sm font-bold mt-2" style="background: var(--primary); color: var(--primary-foreground);">
+              💾 Update Task
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('filled'));
+      event.target.classList.add('filled');
+    }
+    function switchTab(tab) {
+      // Visual feedback only in mockup
+      const tabs = document.querySelectorAll('#screen-home .tab-active, #screen-home .tab-inactive');
+      tabs.forEach(t => { t.className = t.className.replace('tab-active', 'tab-inactive'); });
+      event.target.className = event.target.className.replace('tab-inactive', 'tab-active');
+    }
+  </script>
+</body>
+</html>

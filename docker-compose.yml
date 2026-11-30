@@ -1,0 +1,19 @@
+services:
+  task-manager-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: task-manager-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - DB_PATH=/app/data/tasks.db
+    volumes:
+      - task_manager_data:/app/data
+
+volumes:
+  task_manager_data:
