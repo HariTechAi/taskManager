@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ServerSettingsModal } from '@/components/ServerSettingsModal';
 import { TaskCard } from '@/components/TaskCard';
@@ -28,6 +28,7 @@ const TABS: { key: TaskCategory; label: string }[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TaskCategory>('daily');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,9 +134,14 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTextWrap}>
-          <Text style={styles.headerTitle}>📋 Task Manager</Text>
-          <Text style={styles.headerSubtitle}>Your recurring tasks & reminders</Text>
+        <View style={styles.headerLeft}>
+          <View style={styles.brandBadge}>
+            <Ionicons name="clipboard-outline" size={20} color={Colors.primaryFg} />
+          </View>
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.headerTitle}>Task Manager</Text>
+            <Text style={styles.headerSubtitle}>Your recurring tasks & reminders</Text>
+          </View>
         </View>
         <Pressable
           onPress={() => setSettingsVisible(true)}
@@ -180,7 +186,10 @@ export default function HomeScreen() {
         <FlatList
           data={visibleTasks}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 96 },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -212,7 +221,11 @@ export default function HomeScreen() {
       {/* Floating Action Button */}
       <Pressable
         onPress={handleAdd}
-        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: Math.max(insets.bottom, 16) + 20 },
+          pressed && styles.fabPressed,
+        ]}
         accessibilityLabel="Add new task"
       >
         <Ionicons name="add" size={28} color={Colors.primaryFg} />
@@ -239,6 +252,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 12,
+    gap: 12,
+  },
+  headerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  brandBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTextWrap: {
     flex: 1,

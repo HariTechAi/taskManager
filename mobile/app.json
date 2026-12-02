@@ -14,8 +14,7 @@
       "package": "com.homeserver.taskmanager",
       "adaptiveIcon": {
         "backgroundColor": "#6E9B72",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "foregroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "permissions": [

@@ -8,6 +8,8 @@ mobile/node_modules/
 mobile/.expo/
 mobile/dist/
 mobile/web-build/
+mobile/modules/**/android/build/
+mobile/modules/**/android/.gradle/
 mobile/*.apk
 mobile/*.aab
 mobile/*.jks
