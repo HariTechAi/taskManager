@@ -31,3 +31,11 @@ export async function setServerUrl(url: string): Promise<string> {
   await AsyncStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
   return normalized;
 }
+
+export async function getWebSocketUrl(): Promise<string> {
+  const httpUrl = await getServerUrl();
+  if (httpUrl.startsWith('https://')) {
+    return httpUrl.replace(/^https:\/\//, 'wss://');
+  }
+  return httpUrl.replace(/^http:\/\//, 'ws://');
+}

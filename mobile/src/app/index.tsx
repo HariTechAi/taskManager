@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   FlatList,
   Pressable,
   RefreshControl,
@@ -15,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ServerSettingsModal } from '@/components/ServerSettingsModal';
 import { TaskCard } from '@/components/TaskCard';
+import { getWebSocketUrl } from '@/config';
 import { Colors } from '@/constants/colors';
 import { deleteTask, fetchAllTasks, togglePauseTask } from '@/services/api';
 import { syncTaskNotifications } from '@/services/notifications';
@@ -36,6 +38,9 @@ export default function HomeScreen() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [wsNonce, setWsNonce] = useState(0);
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadTasks = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -60,6 +65,67 @@ export default function HomeScreen() {
       loadTasks();
     }, [loadTasks])
   );
+
+  // Auto-refresh whenever the app returns to the foreground
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        loadTasks();
+      }
+    });
+    return () => sub.remove();
+  }, [loadTasks]);
+
+  // Real-time WebSocket sync from the OptiPlex server
+  useEffect(() => {
+    let active = true;
+
+    async function connectWs() {
+      if (!active) return;
+      try {
+        const wsUrl = await getWebSocketUrl();
+        if (!active) return;
+        const socket = new WebSocket(wsUrl);
+        wsRef.current = socket;
+
+        socket.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            if (payload?.type === 'tasks_updated') {
+              loadTasks();
+            }
+          } catch {
+            // Ignore non-JSON messages
+          }
+        };
+
+        socket.onclose = () => {
+          if (!active) return;
+          reconnectTimerRef.current = setTimeout(connectWs, 4000);
+        };
+
+        socket.onerror = () => {
+          socket.close();
+        };
+      } catch {
+        if (active) {
+          reconnectTimerRef.current = setTimeout(connectWs, 5000);
+        }
+      }
+    }
+
+    connectWs();
+
+    return () => {
+      active = false;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      wsRef.current?.close();
+      wsRef.current = null;
+    };
+  }, [loadTasks, wsNonce]);
 
   // Filter by active tab and guarantee paused tasks appear at the bottom
   const visibleTasks = useMemo(() => {
@@ -136,7 +202,13 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.brandBadge}>
-            <Ionicons name="clipboard-outline" size={20} color={Colors.primaryFg} />
+            <View style={styles.notepadWrapper}>
+              <View style={styles.notepadClip} />
+              <View style={styles.notepadBody}>
+                <View style={styles.notepadLineFull} />
+                <View style={styles.notepadLineHalf} />
+              </View>
+            </View>
           </View>
           <View style={styles.headerTextWrap}>
             <Text style={styles.headerTitle}>Task Manager</Text>
@@ -234,7 +306,10 @@ export default function HomeScreen() {
       <ServerSettingsModal
         visible={settingsVisible}
         onClose={() => setSettingsVisible(false)}
-        onSaved={() => loadTasks(true)}
+        onSaved={() => {
+          setWsNonce((n) => n + 1);
+          loadTasks(true);
+        }}
       />
     </SafeAreaView>
   );
@@ -267,6 +342,40 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notepadWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notepadClip: {
+    width: 9,
+    height: 3.5,
+    borderRadius: 1.5,
+    backgroundColor: Colors.primaryFg,
+    marginBottom: -2,
+    zIndex: 1,
+  },
+  notepadBody: {
+    width: 16,
+    height: 19,
+    borderRadius: 3.5,
+    borderWidth: 1.8,
+    borderColor: Colors.primaryFg,
+    paddingHorizontal: 2.5,
+    paddingTop: 5,
+    gap: 2.5,
+  },
+  notepadLineFull: {
+    width: 8,
+    height: 1.8,
+    borderRadius: 1,
+    backgroundColor: Colors.primaryFg,
+  },
+  notepadLineHalf: {
+    width: 5,
+    height: 1.8,
+    borderRadius: 1,
+    backgroundColor: Colors.primaryFg,
   },
   headerTextWrap: {
     flex: 1,

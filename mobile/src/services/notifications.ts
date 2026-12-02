@@ -157,7 +157,7 @@ export async function syncTaskNotifications(tasks: Task[]): Promise<void> {
         content: {
           title: 'Task Reminder',
           body: task.title,
-          sound: 'default',
+          sound: Platform.OS === 'ios' ? 'alarm.wav' : 'default',
           priority: Notifications.AndroidNotificationPriority.MAX,
           data: { taskId: task.id, category: task.category },
         },

@@ -1,25 +1,32 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { WebSocket } = require('ws');
 const { createApp } = require('../src/index');
 
 describe('Task Manager API', () => {
   let server;
+  let wss;
   let db;
   let baseUrl;
+  let wsUrl;
 
   before(async () => {
     const appBundle = createApp({ dbPath: ':memory:' });
     db = appBundle.db;
+    server = appBundle.server;
+    wss = appBundle.wss;
     await new Promise((resolve) => {
-      server = appBundle.app.listen(0, '127.0.0.1', () => {
+      server.listen(0, '127.0.0.1', () => {
         const { port } = server.address();
         baseUrl = `http://127.0.0.1:${port}`;
+        wsUrl = `ws://127.0.0.1:${port}`;
         resolve();
       });
     });
   });
 
   after(async () => {
+    wss.close();
     await new Promise((resolve) => server.close(resolve));
     db.close();
   });
@@ -210,5 +217,31 @@ describe('Task Manager API', () => {
 
     const missing = await api(`/tasks/${targetId}`, { method: 'DELETE' });
     assert.equal(missing.status, 404);
+  });
+
+  it('broadcasts tasks_updated over WebSocket on task mutations', async () => {
+    const client = new WebSocket(wsUrl);
+    await new Promise((resolve, reject) => {
+      client.once('open', resolve);
+      client.once('error', reject);
+    });
+
+    const msgPromise = new Promise((resolve) => {
+      client.once('message', (raw) => resolve(JSON.parse(raw.toString())));
+    });
+
+    const created = await api('/tasks', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'WS Sync Test',
+        category: 'daily',
+        reminder_enabled: false,
+      }),
+    });
+    assert.equal(created.status, 201);
+
+    const msg = await msgPromise;
+    assert.equal(msg.type, 'tasks_updated');
+    client.close();
   });
 });

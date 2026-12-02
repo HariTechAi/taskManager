@@ -14,8 +14,9 @@ function parseTaskId(rawId) {
 /**
  * Create Express router for /tasks endpoints.
  * @param {ReturnType<import('../models/task').createTaskModel>} taskModel
+ * @param {() => void} [onTasksChanged]
  */
-function createTasksRouter(taskModel) {
+function createTasksRouter(taskModel, onTasksChanged = () => {}) {
   const router = express.Router();
 
   router.get('/', (_req, res) => {
@@ -38,6 +39,7 @@ function createTasksRouter(taskModel) {
       return res.status(400).json({ error });
     }
     const created = taskModel.create(data);
+    onTasksChanged();
     return res.status(201).json(created);
   });
 
@@ -55,6 +57,7 @@ function createTasksRouter(taskModel) {
       return res.status(400).json({ error });
     }
     const updated = taskModel.update(id, data);
+    onTasksChanged();
     return res.json(updated);
   });
 
@@ -72,6 +75,7 @@ function createTasksRouter(taskModel) {
         ? Boolean(req.body.is_paused)
         : !existing.is_paused;
     const updated = taskModel.setPaused(id, nextPaused);
+    onTasksChanged();
     return res.json(updated);
   });
 
@@ -84,6 +88,7 @@ function createTasksRouter(taskModel) {
     if (!deleted) {
       return res.status(404).json({ error: 'Task not found.' });
     }
+    onTasksChanged();
     return res.json({ deleted: true, id });
   });
 
