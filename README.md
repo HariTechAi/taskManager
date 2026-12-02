@@ -5,10 +5,10 @@ A lightweight personal task & alarm manager designed to run 24/7 inside Docker o
 ## Features
 
 - **3 Categories**: `Daily`, `Weekly`, and `Monthly` recurring tasks
-- **Optional Alarm Reminders**: Local Android alarm-clock notifications (`expo-notifications`)
+- **Loud Ringing Alarm Reminders**: Native Android `AlarmManager.setAlarmClock` + looping alarm ringtone (`mobile/modules/task-alarm`) with a full-screen Dismiss screen and boot persistence
 - **Manual Pause / Resume**: Pause any task indefinitely without deleting it — paused tasks automatically sink to the bottom of the list
 - **Persistent SQLite Storage**: Single-file SQLite database inside a Docker volume (survives container & PC restarts)
-- **In-App Server IP Switcher**: Tap the gear icon (`⚙️`) in the top-right to point the app to your Mac (during testing), your OptiPlex local IP, or Tailscale later
+- **In-App Server IP Switcher**: Tap the gear icon (`⚙️`) in the top-right to update/test the OptiPlex IP or Tailscale IP anytime without rebuilding the APK, plus an Alarm Diagnostics & 5-second test alarm button
 
 ---
 
@@ -24,13 +24,15 @@ taskManager/
 │   │   └── routes/tasks.js
 │   ├── tests/tasks.test.js
 │   └── Dockerfile
-├── mobile/                  # React Native + TypeScript (Expo)
+├── mobile/                  # React Native + TypeScript (Expo) + Kotlin Alarm Module
+│   ├── modules/task-alarm/  # Native Android AlarmManager + Ringtone service
 │   ├── src/
 │   │   ├── app/             # Home & Add/Edit Task screens
 │   │   ├── components/      # TaskCard, ToggleSwitch, ServerSettingsModal
-│   │   ├── services/        # API client & notification scheduler
-│   │   ├── config.ts        # Default server URL
+│   │   ├── services/        # API client & alarm scheduler
+│   │   ├── config.ts        # Default server URL (http://192.168.29.53:3000)
 │   │   └── types/task.ts
+│   ├── assets/images/       # Custom sage-green "tm" app icon & splash screen
 │   ├── app.json
 │   └── eas.json
 └── docker-compose.yml       # Runs the API + SQLite volume
@@ -38,9 +40,11 @@ taskManager/
 
 ---
 
-## Step 1: Test Locally on Your Mac + Expo Go
+## Step 1: Optional UI Preview During Development
 
 Make sure your Mac and Android phone are on the **same Wi-Fi network**.
+
+> **Note:** **Expo Go** is only for quick UI previews during development — it does **not** include the custom native Kotlin alarm module (`mobile/modules/task-alarm`). To test real ringing alarms, build the standalone APK (Step 5).
 
 1. **Start the backend on your Mac** (Terminal 1):
    ```bash
@@ -49,16 +53,16 @@ Make sure your Mac and Android phone are on the **same Wi-Fi network**.
    ```
    Verify it works by visiting `http://localhost:3000/health` in your browser.
 
-2. **Start the Expo dev server** (Terminal 2):
+2. **Start the Metro dev server** (Terminal 2):
    ```bash
    cd mobile
    npm start
    ```
-   Open **Expo Go** on your Android phone and scan the QR code shown in the terminal.
+   Scan the QR code in Expo Go (for UI preview) or press `a` if running a debug build.
 
 3. **Check the Server URL in the app**:
-   - The default URL in `mobile/src/config.ts` is set to your Mac's local IP (`http://192.168.29.192:3000`).
-   - If your Mac's IP changes, check it with `ipconfig getifaddr en0` and update it via the gear icon (`⚙️`) inside the app.
+   - The default URL in `mobile/src/config.ts` is set to your Dell OptiPlex (`http://192.168.29.53:3000`).
+   - You can change or test it anytime via the gear icon (`⚙️`) inside the app.
 
 ---
 
@@ -166,24 +170,36 @@ Because `docker-compose.yml` has `restart: unless-stopped`, the container will a
 
 ## Step 5: Build the Standalone Android APK & Sideload via USB
 
-Before building the final APK, update `DEFAULT_SERVER_URL` in `mobile/src/config.ts` to your OptiPlex's static local IP (e.g. `http://192.168.1.50:3000`) — or keep it editable via the in-app gear icon (`⚙️`).
+Before building the APK, verify `DEFAULT_SERVER_URL` in `mobile/src/config.ts` matches your OptiPlex's static local IP (currently `http://192.168.29.53:3000`) — or update it anytime via the in-app gear icon (`⚙️`).
 
-1. **Log in to Expo (free account) and build the APK** (from `mobile/` on your Mac):
+### Option A: Local Build with Android Studio / Gradle (Recommended — fast on Apple Silicon)
+
+1. **Generate `mobile/android/` and compile the release APK** (from `mobile/` on your Mac):
    ```bash
    cd mobile
-   npx eas login
-   npm run build:apk
+   npx expo prebuild --platform android --no-install
+   cd android
+   ANDROID_HOME="$HOME/Library/Android/sdk" ./gradlew assembleRelease
    ```
-   EAS will compile the `.apk` in the cloud and print a download link when finished. Download the `.apk` file to your Mac.
+   The finished APK is output at:
+   `mobile/android/app/build/outputs/apk/release/app-release.apk`
 
-2. **Install the APK onto your Android phone over USB (`adb`)**:
-   - On your Android phone: enable **Developer Options** (tap *Build number* 7 times in Settings → About phone) and turn on **USB Debugging**.
-   - Connect your phone to your Mac via USB and accept the debugging prompt on your phone.
-   - Run on your Mac:
+2. **Install onto your Android phone over USB (`adb`)**:
+   - Enable **Developer Options → USB Debugging** on your Android phone and connect via USB.
+   - Run:
      ```bash
      adb devices
-     adb install path/to/your-app.apk
+     adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
      ```
+
+### Option B: Cloud Build via EAS (No Android Studio required)
+
+```bash
+cd mobile
+npx eas login
+npm run build:apk
+```
+EAS compiles the `.apk` on Expo's cloud servers and prints a download URL. Download it and run `adb install -r <downloaded-file>.apk`.
 
 ---
 
